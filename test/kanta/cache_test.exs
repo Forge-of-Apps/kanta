@@ -11,6 +11,17 @@ defmodule Kanta.CacheTest do
 
   defp elsewhere(fun), do: fun |> Task.async() |> Task.await()
 
+  test "a key names its filters whatever order they come in" do
+    assert Cache.generate_cache_key("plural_translation",
+             filter: [locale_id: 1, message_id: 2, nplural_index: 0],
+             preloads: [:locale]
+           ) ==
+             Cache.generate_cache_key("plural_translation",
+               preloads: [:locale],
+               filter: [nplural_index: 0, message_id: 2, locale_id: 1]
+             )
+  end
+
   test "a node's fills and changes stay on it" do
     elsewhere(fn -> Cache.put!({__MODULE__, :filled}, "text") end)
     elsewhere(fn -> Cache.put!({__MODULE__, :filled}, "other text") end)

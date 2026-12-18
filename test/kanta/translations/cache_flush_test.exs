@@ -32,6 +32,62 @@ defmodule Kanta.Translations.CacheFlushTest do
              Translations.get_locale(filter: [iso639_code: "fr"])
   end
 
+  describe "a plural translation" do
+    setup do
+      {:ok, locale} =
+        Translations.create_locale(%{
+          native_name: "Français",
+          name: "French",
+          iso639_code: "fr",
+          plurals_header: "nplurals=2; plural=(n > 1);"
+        })
+
+      {:ok, domain} = Translations.create_domain(%{name: "default"})
+
+      {:ok, message} =
+        Translations.create_message(%{
+          message_type: :plural,
+          msgid: "%{count} items",
+          domain_id: domain.id
+        })
+
+      Cache.delete_all!()
+
+      %{
+        attrs: %{locale_id: locale.id, message_id: message.id, nplural_index: 1},
+        filter: [locale_id: locale.id, message_id: message.id, nplural_index: 1]
+      }
+    end
+
+    test "created after a lookup missed it is found by the next lookup", %{
+      attrs: attrs,
+      filter: filter
+    } do
+      assert {:error, :plural_translation, :not_found} =
+               Translations.get_plural_translation(filter: filter)
+
+      {:ok, _translation} =
+        Translations.create_plural_translation(Map.put(attrs, :translated_text, "éléments"))
+
+      assert {:ok, %{translated_text: "éléments"}} =
+               Translations.get_plural_translation(filter: filter)
+    end
+
+    test "updated after a lookup is read anew", %{attrs: attrs, filter: filter} do
+      {:ok, translation} =
+        Translations.create_plural_translation(Map.put(attrs, :translated_text, "éléments"))
+
+      assert {:ok, %{translated_text: "éléments"}} =
+               Translations.get_plural_translation(filter: filter)
+
+      {:ok, _translation} =
+        Translations.update_plural_translation(translation, %{translated_text: "articles"})
+
+      assert {:ok, %{translated_text: "articles"}} =
+               Translations.get_plural_translation(filter: filter)
+    end
+  end
+
   test "updating an application source drops the cached application source" do
     {:ok, source} = Translations.create_application_source(%{name: "web"})
 

@@ -40,7 +40,9 @@ defmodule Kanta.Cache do
   end
 
   def generate_cache_key(prefix, params) do
-    Enum.reduce(params, prefix, fn {key, value}, acc ->
+    params
+    |> Enum.sort()
+    |> Enum.reduce(prefix, fn {key, value}, acc ->
       case value do
         val when is_binary(val) ->
           acc <> "_" <> to_string(key) <> "_" <> URI.encode_query(val)
@@ -51,6 +53,7 @@ defmodule Kanta.Cache do
           # the new way is robust and reversible
           encoded_list =
             val
+            |> Enum.sort()
             |> :erlang.term_to_binary()
             |> URI.encode()
             |> then(&%{encoded_params: &1})
