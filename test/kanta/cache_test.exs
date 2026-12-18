@@ -22,6 +22,11 @@ defmodule Kanta.CacheTest do
              )
   end
 
+  test "a key keeps the order of a filter's repeated field" do
+    refute Cache.generate_cache_key("plural_translation", filter: [id: 10, id: 20]) ==
+             Cache.generate_cache_key("plural_translation", filter: [id: 20, id: 10])
+  end
+
   test "a node's fills and changes stay on it" do
     elsewhere(fn -> Cache.put!({__MODULE__, :filled}, "text") end)
     elsewhere(fn -> Cache.put!({__MODULE__, :filled}, "other text") end)
